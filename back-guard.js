@@ -7,6 +7,7 @@
     if (!('CloseWatcher' in window)) return;
     if (!matchMedia('(display-mode: standalone)').matches) return;
 
+    const DELAY_MS = 3000;
     let cw = null;
     let cwActive = false;
     let armedForExit = false;
@@ -18,21 +19,22 @@
       toastEl = document.createElement('div');
       toastEl.textContent = text;
       toastEl.style.cssText =
-        'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);' +
-        'z-index:2147483647;background:rgba(20,20,24,.92);color:#fff;' +
-        'padding:10px 16px;border-radius:10px;font:14px/1.3 system-ui;' +
+        'position:fixed;left:50%;top:70%;transform:translate(-50%,-50%);' +
+        'z-index:2147483647;background:rgba(20,20,24,.92);color:#ff4d4f;' +
+        'padding:10px 16px;border-radius:10px;font:500 14px/1.3 system-ui;' +
+        'max-width:90vw;text-align:center;' +
         'box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none;' +
-        'white-space:nowrap;transition:opacity .2s';
+        'transition:opacity .3s';
       document.body.appendChild(toastEl);
       setTimeout(() => {
         if (toastEl) toastEl.style.opacity = '0';
-      }, 1700);
+      }, DELAY_MS - 300);
       setTimeout(() => {
         if (toastEl) {
           toastEl.remove();
           toastEl = null;
         }
-      }, 2000);
+      }, DELAY_MS);
     }
 
     function armWatcher(fromGesture) {
@@ -65,7 +67,7 @@
           armTimer = setTimeout(() => {
             armedForExit = false;
             armWatcher(false);
-          }, 2000);
+          }, DELAY_MS);
         };
 
         instance.onclose = () => {
