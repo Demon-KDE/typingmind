@@ -1,12 +1,12 @@
 /* TypingMind Extension: OpenAI TTS -> OpenRouter /api/v1/audio/speech */
 (() => {
   const CFG = {
-    model: 'fish-audio/s3-pro:free',            // TTS-модель OpenRouter
-    voice: 'e9a4ef584d004e35a86c139e3b7be67a',  // '' = голос модели по умолчанию; или 32-символьный reference_id из Fish Audio
-    format: 'mp3',                              // для s3-pro:free поддерживаются 'mp3' и 'pcm'
-    sampleRate: 24000,                          // для pcm (Gemini: 24 kHz, 16-bit, mono)
-    instructions: '',                           // для Fish Audio добавляется в начало текста как [инструкция]
-    passSpeed: true                             // s3-pro:free поддерживает speed от 0.5 до 2
+    model: 'fish-audio/s3-pro:free',             // TTS-модель OpenRouter
+    voice: '933563129e564b19a115bedd57b7406a',   // '' = голос по умолчанию; или 32-символьный reference_id из Fish Audio
+    format: 'mp3',                               // для s3-pro:free поддерживаются 'mp3' и 'pcm'
+    sampleRate: 44100,                           // для pcm: Fish Audio = 44100, Gemini = 24000
+    instructions: '',                            // для Fish Audio добавляется в начало текста как [инструкция]
+    passSpeed: true                              // s3-pro:free поддерживает speed от 0.5 до 2
   };
   const KEY_LS = 'orTtsKey';
   const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
@@ -74,16 +74,31 @@
         if (res.status === 401) localStorage.removeItem(KEY_LS);
         return new Response(t, { status: res.status, headers: { 'Content-Type': 'application/json' } });
       }
+
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       if (CFG.format === 'pcm' && !/mpeg|mp3|wav|ogg/.test(ct)) {
         const wav = pcmToWav(await res.arrayBuffer(), CFG.sampleRate);
-        return new Response(new Blob([wav], { type: 'audio/wav' }), { status: 200, headers: { 'Content-Type': 'audio/wav' } });
+        return new Response(wav, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/wav',
+            'Content-Length': String(wav.byteLength)
+          }
+        });
       }
-      return res;
+
+      const buf = await res.arrayBuffer();
+      return new Response(buf, {
+        status: 200,
+        headers: {
+          'Content-Type': ct || 'audio/mpeg',
+          'Content-Length': String(buf.byteLength)
+        }
+      });
     } catch (e) {
       console.error('[OR-TTS] error', e);
       throw e;
     }
   };
-  // console.log('[OR-TTS v2] loaded:', CFG.model, 'voice:', CFG.voice || '(default)');
+  // console.log('[OR-TTS v3] loaded:', CFG.model, 'voice:', CFG.voice || '(default)');
 })();
