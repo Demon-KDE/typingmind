@@ -2,11 +2,12 @@
 (() => {
   const CFG = {
     model: 'fish-audio/s3-pro:free', // TTS-модель OpenRouter
-    voice: 'sarah',              // голос модели (null = брать голос из TypingMind)
-    format: 'mp3',            // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
-    sampleRate: 24000,        // для pcm (Gemini: 24 kHz, 16-bit, mono)
-    instructions: '',         // напр. 'Говори естественно, спокойно'
-    passSpeed: true          // передавать speed из TypingMind (не все модели поддерживают)
+    voice: 'sarah',                  // голос модели (null = брать голос из TypingMind)
+    format: 'mp3',                   // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
+    sampleRate: 24000,               // для pcm (Gemini: 24 kHz, 16-bit, mono)
+    instructions: '',                // напр. 'Говори естественно, спокойно'
+    passSpeed: true,                 // передавать speed из TypingMind (не все модели поддерживают)
+    timestamp_granularities: true
   };
   const KEY_LS = 'orTtsKey';
   const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
@@ -51,14 +52,15 @@
       const body = {
         model: CFG.model,
         input: orig.input,
-        response_format: CFG.format
+        response_format: CFG.format,
+        timestamp_granularities: CFG.timestamp_granularities
       };
       if (CFG.voice) body.voice = CFG.voice;
       if (CFG.instructions) body.instructions = CFG.instructions;
       if (CFG.passSpeed && orig.speed) body.speed = orig.speed;
       
       console.log('[OR-TTS] request:', body);
-
+      
       const res = await origFetch(ENDPOINT, {
         method: 'POST',
         headers: {
