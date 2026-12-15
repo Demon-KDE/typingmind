@@ -2,15 +2,35 @@
 (() => {
   const CFG = {
     model: 'fish-audio/s3-pro:free',             // TTS-модель OpenRouter
-    voice: '933563129e564b19a115bedd57b7406a',   // '' = голос по умолчанию; или 32-символьный reference_id из Fish Audio
-    format: 'mp3',                               // для s3-pro:free поддерживаются 'mp3' и 'pcm'
+    voice: 'b871e425b6c0442baa5cf73f6c336bbe',   // '' = голос по умолчанию; или 32-символьный reference_id из Fish Audio
+    format: 'mp3',                               // для MediaSource в TypingMind нужен 'mp3'
     sampleRate: 44100,                           // для pcm: Fish Audio = 44100, Gemini = 24000
     instructions: '',                            // для Fish Audio добавляется в начало текста как [инструкция]
-    passSpeed: true                              // s3-pro:free поддерживает speed от 0.5 до 2
+    passSpeed: true,                             // s3-pro:free поддерживает speed от 0.5 до 2
+    charsPerSec: 10                              // оценка скорости речи (симв/сек) для стабилизации ползунка при стриминге
   };
   const KEY_LS = 'orTtsKey';
   const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
-  
+
+  let pendingEst = null;
+  if (window.MediaSource && !MediaSource.prototype.__orTtsPatched) {
+    const origAdd = MediaSource.prototype.addSourceBuffer;
+    MediaSource.prototype.addSourceBuffer = function () {
+      const sb = origAdd.apply(this, arguments);
+      if (pendingEst && Date.now() - pendingEst.ts < 30000) {
+        const est = pendingEst.sec;
+        pendingEst = null;
+        try {
+          if (this.readyState === 'open' && !Number.isFinite(this.duration)) {
+            this.duration = est;
+          }
+        } catch (_) {}
+      }
+      return sb;
+    };
+    MediaSource.prototype.__orTtsPatched = true;
+  }
+
   function getKey(origAuth) {
     let k = localStorage.getItem(KEY_LS);
     if (!k && origAuth && /sk-or-/.test(origAuth)) k = origAuth.replace(/^Bearer\s+/i, '').trim();
@@ -48,6 +68,15 @@
       const key = getKey(hdrs.get('Authorization'));
       if (!key) return origFetch(input, init);
 
+      const speed = (CFG.passSpeed && orig.speed) ? Number(orig.speed) : 1;
+      const textLen = typeof orig.input === 'string' ? orig.input.length : 0;
+      if (CFG.format === 'mp3' && textLen > 0) {
+        pendingEst = {
+          sec: Math.max(3, Math.ceil(textLen / (CFG.charsPerSec * speed))),
+          ts: Date.now()
+        };
+      }
+
       const body = {
         model: CFG.model,
         input: orig.input,
@@ -69,6 +98,7 @@
         signal: init.signal
       });
       if (!res.ok) {
+        pendingEst = null;
         const t = await res.text();
         console.error('[OR-TTS]', res.status, t);
         if (res.status === 401) localStorage.removeItem(KEY_LS);
@@ -78,27 +108,14 @@
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       if (CFG.format === 'pcm' && !/mpeg|mp3|wav|ogg/.test(ct)) {
         const wav = pcmToWav(await res.arrayBuffer(), CFG.sampleRate);
-        return new Response(wav, {
-          status: 200,
-          headers: {
-            'Content-Type': 'audio/wav',
-            'Content-Length': String(wav.byteLength)
-          }
-        });
+        return new Response(new Blob([wav], { type: 'audio/wav' }), { status: 200, headers: { 'Content-Type': 'audio/wav' } });
       }
-
-      const buf = await res.arrayBuffer();
-      return new Response(buf, {
-        status: 200,
-        headers: {
-          'Content-Type': ct || 'audio/mpeg',
-          'Content-Length': String(buf.byteLength)
-        }
-      });
+      return res;
     } catch (e) {
+      pendingEst = null;
       console.error('[OR-TTS] error', e);
       throw e;
     }
   };
-  // console.log('[OR-TTS v3] loaded:', CFG.model, 'voice:', CFG.voice || '(default)');
+  // console.log('[OR-TTS v4] loaded:', CFG.model, 'voice:', CFG.voice || '(default)');
 })();
