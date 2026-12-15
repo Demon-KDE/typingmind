@@ -2,7 +2,7 @@
 (() => {
   const CFG = {
     model: 'fish-audio/s3-pro:free', // TTS-модель OpenRouter
-    voice: 'Kore',            // голос модели (null = брать голос из TypingMind)
+    voice: null,              // голос модели (null = брать голос из TypingMind)
     format: 'mp3',            // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
     sampleRate: 24000,        // для pcm (Gemini: 24 kHz, 16-bit, mono)
     instructions: '',         // напр. 'Говори естественно, спокойно'
