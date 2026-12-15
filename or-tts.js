@@ -56,6 +56,8 @@
       if (CFG.voice) body.voice = CFG.voice;
       if (CFG.instructions) body.instructions = CFG.instructions;
       if (CFG.passSpeed && orig.speed) body.speed = orig.speed;
+      
+      console.log('[OR-TTS] request:', body);
 
       const res = await origFetch(ENDPOINT, {
         method: 'POST',
