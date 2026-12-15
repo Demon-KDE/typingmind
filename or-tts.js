@@ -2,7 +2,7 @@
 (() => {
   const CFG = {
     model: 'fish-audio/s3-pro:free', // TTS-модель OpenRouter
-    voice: 'Adrian',              // голос модели (null = брать голос из TypingMind)
+    //voice: 'Adrian',              // голос модели (null = брать голос из TypingMind)
     format: 'mp3',            // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
     sampleRate: 24000,        // для pcm (Gemini: 24 kHz, 16-bit, mono)
     instructions: '',         // напр. 'Говори естественно, спокойно'
@@ -51,9 +51,9 @@
       const body = {
         model: CFG.model,
         input: orig.input,
-        voice: CFG.voice || orig.voice,
         response_format: CFG.format
       };
+      if (CFG.voice) body.voice = CFG.voice;
       if (CFG.instructions) body.instructions = CFG.instructions;
       if (CFG.passSpeed && orig.speed) body.speed = orig.speed;
 
