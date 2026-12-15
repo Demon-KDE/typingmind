@@ -2,11 +2,11 @@
 (() => {
   const CFG = {
     model: 'fish-audio/s3-pro:free', // TTS-модель OpenRouter
-    //voice: 'Adrian',              // голос модели (null = брать голос из TypingMind)
+    voice: 'sarah',              // голос модели (null = брать голос из TypingMind)
     format: 'mp3',            // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
     sampleRate: 24000,        // для pcm (Gemini: 24 kHz, 16-bit, mono)
     instructions: '',         // напр. 'Говори естественно, спокойно'
-    passSpeed: false          // передавать speed из TypingMind (не все модели поддерживают)
+    passSpeed: true          // передавать speed из TypingMind (не все модели поддерживают)
   };
   const KEY_LS = 'orTtsKey';
   const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
