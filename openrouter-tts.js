@@ -1,16 +1,16 @@
 /* TypingMind Extension: OpenAI TTS -> OpenRouter /api/v1/audio/speech */
 (() => {
   const CFG = {
-    model: 'fish-audio/s3-pro:free',  // TTS-модель OpenRouter
-    voice: 'bf75c2e80b0e441485eeec20330a75fa',                  // голос модели (null = брать голос из TypingMind)
-    format: 'mp3',                    // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
-    sampleRate: 24000,                // для pcm (Gemini: 24 kHz, 16-bit, mono)
-    instructions: '',                 // напр. 'Говори естественно, спокойно'
-    passSpeed: true                   // передавать speed из TypingMind (не все модели поддерживают)
+    model: 'fish-audio/s3-pro:free',            // TTS-модель OpenRouter
+    voice: 'e9a4ef584d004e35a86c139e3b7be67a',  // '' = голос модели по умолчанию; или 32-символьный reference_id из Fish Audio
+    format: 'mp3',                              // для s3-pro:free поддерживаются 'mp3' и 'pcm'
+    sampleRate: 24000,                          // для pcm (Gemini: 24 kHz, 16-bit, mono)
+    instructions: '',                           // для Fish Audio добавляется в начало текста как [инструкция]
+    passSpeed: true                             // s3-pro:free поддерживает speed от 0.5 до 2
   };
   const KEY_LS = 'orTtsKey';
   const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
-
+  
   function getKey(origAuth) {
     let k = localStorage.getItem(KEY_LS);
     if (!k && origAuth && /sk-or-/.test(origAuth)) k = origAuth.replace(/^Bearer\s+/i, '').trim();
@@ -56,9 +56,7 @@
       if (CFG.voice) body.voice = CFG.voice;
       if (CFG.instructions) body.instructions = CFG.instructions;
       if (CFG.passSpeed && orig.speed) body.speed = orig.speed;
-      
-      console.log('[OR-TTS] request:', body);
-      
+
       const res = await origFetch(ENDPOINT, {
         method: 'POST',
         headers: {
@@ -87,5 +85,5 @@
       throw e;
     }
   };
-  console.log('[OR-TTS] loaded:', CFG.model);
+  // console.log('[OR-TTS v2] loaded:', CFG.model, 'voice:', CFG.voice || '(default)');
 })();
