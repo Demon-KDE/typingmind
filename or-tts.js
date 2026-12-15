@@ -1,13 +1,12 @@
 /* TypingMind Extension: OpenAI TTS -> OpenRouter /api/v1/audio/speech */
 (() => {
   const CFG = {
-    model: 'fish-audio/s3-pro:free', // TTS-модель OpenRouter
+    model: 'fish-audio/s3-pro:free',  // TTS-модель OpenRouter
     voice: 'Polina',                  // голос модели (null = брать голос из TypingMind)
-    format: 'mp3',                   // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
-    sampleRate: 24000,               // для pcm (Gemini: 24 kHz, 16-bit, mono)
-    instructions: '',                // напр. 'Говори естественно, спокойно'
-    passSpeed: true,                 // передавать speed из TypingMind (не все модели поддерживают)
-    timestamp_granularities: 'word'
+    format: 'mp3',                    // 'pcm' (Gemini, HeyGen) или 'mp3' (MiniMax, др.)
+    sampleRate: 24000,                // для pcm (Gemini: 24 kHz, 16-bit, mono)
+    instructions: '',                 // напр. 'Говори естественно, спокойно'
+    passSpeed: true                   // передавать speed из TypingMind (не все модели поддерживают)
   };
   const KEY_LS = 'orTtsKey';
   const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
@@ -57,7 +56,6 @@
       if (CFG.voice) body.voice = CFG.voice;
       if (CFG.instructions) body.instructions = CFG.instructions;
       if (CFG.passSpeed && orig.speed) body.speed = orig.speed;
-      if (CFG.timestamp_granularities) body.timestamp_granularities = CFG.timestamp_granularities;
       
       console.log('[OR-TTS] request:', body);
       
